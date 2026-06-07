@@ -1,0 +1,2071 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FeedSynth - Community Feedback Synthesizer</title>
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- React and ReactDOM CDNs -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel Standalone for in-browser JSX translation -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            slate: {
+              950: '#030712',
+            }
+          },
+          boxShadow: {
+            'neon-indigo': '0 0 15px rgba(99, 102, 241, 0.25)',
+            'neon-teal': '0 0 15px rgba(45, 212, 191, 0.25)',
+            'neon-purple': '0 0 15px rgba(168, 85, 247, 0.25)',
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float': 'float 4s ease-in-out infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style type="text/css">
+    /* Custom Scrollbar for modern scroll indicators */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.2);
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.4);
+    }
+    
+    /* Radial Ambient Background Glows */
+    .ambient-glow-1 {
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, transparent 65%);
+    }
+    .ambient-glow-2 {
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.1) 0%, transparent 60%);
+    }
+    .ambient-glow-3 {
+      background: radial-gradient(circle, rgba(45, 212, 191, 0.08) 0%, transparent 60%);
+    }
+
+    /* Glassmorphism Classes */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .glass-panel-hover {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-panel-hover:hover {
+      background: rgba(15, 23, 42, 0.7);
+      border-color: rgba(99, 102, 241, 0.25);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 0 15px rgba(99, 102, 241, 0.05);
+      transform: translateY(-2px);
+    }
+
+    /* Star animation */
+    .star-glow:hover {
+      filter: drop-shadow(0 0 6px rgba(234, 179, 8, 0.6));
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen relative overflow-x-hidden transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100 light:bg-slate-50 light:text-slate-900">
+  
+  <!-- Ambient background elements -->
+  <div class="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] ambient-glow-1 rounded-full pointer-events-none z-0"></div>
+  <div class="absolute bottom-[20%] right-[-10%] w-[50%] h-[50%] ambient-glow-2 rounded-full pointer-events-none z-0"></div>
+  <div class="absolute top-[40%] right-[10%] w-[40%] h-[40%] ambient-glow-3 rounded-full pointer-events-none z-0"></div>
+
+  <div id="root" class="relative z-10 min-h-screen flex flex-col"></div>
+
+  <!-- React Code with Babel -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // --- PRESET SCENARIO DATA ---
+    const PRESET_FEEDBACKS = [
+      {
+        id: "fb-1",
+        name: "Aarav Shah",
+        category: "Event",
+        rating: 5,
+        text: "Registration was super fast, the volunteers are very helpful. Venue looks cool and checking in was a breeze!",
+        sentiment: "Positive",
+        timestamp: "2026-06-05T09:15:00Z"
+      },
+      {
+        id: "fb-2",
+        name: "Anonymous",
+        category: "Tech",
+        rating: 3,
+        text: "WiFi speed is okay right now, but connection keeps dropping in the main hall. Annoying when pushing code.",
+        sentiment: "Neutral",
+        timestamp: "2026-06-05T10:45:00Z"
+      },
+      {
+        id: "fb-3",
+        name: "Priya Patel",
+        category: "Event",
+        rating: 2,
+        text: "Lunch was delayed by 1 hour. We are starving! Please fix the catering service or schedule it better next time.",
+        sentiment: "Negative",
+        timestamp: "2026-06-05T13:50:00Z"
+      },
+      {
+        id: "fb-4",
+        name: "Rohan Mehta",
+        category: "Community",
+        rating: 5,
+        text: "Mentors from Google and HackBaroda team gave great feedback on our project architecture. Loving the supportive vibe!",
+        sentiment: "Positive",
+        timestamp: "2026-06-05T18:20:00Z"
+      },
+      {
+        id: "fb-5",
+        name: "Amit Sharma",
+        category: "Tech",
+        rating: 1,
+        text: "WiFi is completely down in Hall B. We can't push our code to GitHub or access API docs. Please resolve ASAP!",
+        sentiment: "Negative",
+        timestamp: "2026-06-06T01:10:00Z"
+      },
+      {
+        id: "fb-6",
+        name: "Sneha Joshi",
+        category: "College",
+        rating: 3,
+        text: "Breakfast was good, but the classroom labs are freezing cold. Can we turn down the AC?",
+        sentiment: "Neutral",
+        timestamp: "2026-06-06T08:35:00Z"
+      },
+      {
+        id: "fb-7",
+        name: "Dev Patel",
+        category: "Environment",
+        rating: 4,
+        text: "The green energy challenge sponsor gave us great advice. The environment category is very competitive and exciting.",
+        sentiment: "Positive",
+        timestamp: "2026-06-06T14:15:00Z"
+      },
+      {
+        id: "fb-8",
+        name: "Anonymous",
+        category: "Tech",
+        rating: 5,
+        text: "WiFi got resolved! Super fast response from the tech team after midnight outages. Full speed restored.",
+        sentiment: "Positive",
+        timestamp: "2026-06-06T19:45:00Z"
+      },
+      {
+        id: "fb-9",
+        name: "Kabir Varma",
+        category: "Tech",
+        rating: 4,
+        text: "GitHub submission deadline was well managed. Pitching prep workshop was very useful for our presentation.",
+        sentiment: "Positive",
+        timestamp: "2026-06-07T09:20:00Z"
+      },
+      {
+        id: "fb-10",
+        name: "Neha Desai",
+        category: "Event",
+        rating: 4,
+        text: "Judging was fair but felt a bit rushed at the end. Overall had an incredible learning experience at HackBaroda!",
+        sentiment: "Positive",
+        timestamp: "2026-06-07T12:05:00Z"
+      }
+    ];
+
+    const INITIAL_MEMORY = {
+      lastUpdated: "2026-06-07T12:10:00Z",
+      historicalSnapshots: [
+        {
+          timeframe: "Day 1 (June 5)",
+          avgRating: 3.75,
+          totalSubmissions: 4,
+          sentiment: { Positive: 50, Neutral: 25, Negative: 25 },
+          coreThemes: ["Fast Registration", "WiFi Drops", "Lunch Delay", "Great Mentoring"]
+        },
+        {
+          timeframe: "Day 2 (June 6)",
+          avgRating: 3.25,
+          totalSubmissions: 4,
+          sentiment: { Positive: 50, Neutral: 25, Negative: 25 },
+          coreThemes: ["Severe WiFi outage", "Freezing AC", "Green energy advice", "WiFi resolved"]
+        },
+        {
+          timeframe: "Day 3 (June 7)",
+          avgRating: 4.0,
+          totalSubmissions: 2,
+          sentiment: { Positive: 100, Neutral: 0, Negative: 0 },
+          coreThemes: ["Good deadline management", "Fair judging"]
+        }
+      ],
+      chronicIssues: [
+        {
+          issueId: "wifi_instability",
+          title: "WiFi Disconnection & Outages",
+          occurrences: 3,
+          firstSeen: "2026-06-05",
+          lastSeen: "2026-06-06",
+          severity: "High",
+          aiNotes: "Triggered major frustration in the early hours of Day 2 when teams were coding. Quick resolution by tech team on Day 2 evening restored trust.",
+          status: "Monitoring"
+        },
+        {
+          issueId: "food_catering_delay",
+          title: "Catering Coordination Delays",
+          occurrences: 1,
+          firstSeen: "2026-06-05",
+          lastSeen: "2026-06-05",
+          severity: "Medium",
+          aiNotes: "1-hour lunch delay on Day 1 led to a massive dip in participant satisfaction scores. Day 2 food was prompt, preventing further complaints.",
+          status: "Resolved"
+        },
+        {
+          issueId: "lab_ac_temperature",
+          title: "Lab Temperature Too Cold",
+          occurrences: 1,
+          firstSeen: "2026-06-06",
+          lastSeen: "2026-06-06",
+          severity: "Low",
+          aiNotes: "Several teams in classroom labs complained about freezing temperatures. Adjustments requested from campus hosts.",
+          status: "Resolved"
+        }
+      ],
+      semanticTimeline: [
+        { date: "June 5, 09:15 AM", event: "Registration Kickoff", rating: 5, sentimentImpact: 0.8, description: "Smooth check-ins set a highly positive tone." },
+        { date: "June 5, 01:50 PM", event: "Lunch Delay Crisis", rating: 2, sentimentImpact: -0.6, description: "Delayed catering caused participant hangry feedback." },
+        { date: "June 5, 06:20 PM", event: "Mentoring Rounds", rating: 5, sentimentImpact: 0.9, description: "Excellent guidance from Google & HackBaroda mentors raised spirits." },
+        { date: "June 6, 01:10 AM", event: "WiFi Crash in Hall B", rating: 1, sentimentImpact: -0.9, description: "Critical network failure blocked code pushes and documentation." },
+        { date: "June 6, 07:45 PM", event: "Tech Team Resolves Network", rating: 5, sentimentImpact: 0.8, description: "Full WiFi recovery welcomed with positive feedback." },
+        { date: "June 7, 12:05 PM", event: "Judging & Concluding", rating: 4, sentimentImpact: 0.7, description: "Judging finished, leaving participants with overall good vibes." }
+      ],
+      overallInsightsSummary: `### **HackBaroda Executive Memory Summary**
+*Synthesized using AI Memory Logs (June 5-7, 2026)*
+
+#### **1. Core Sentiment Shift & Velocity**
+Our rolling community satisfaction velocity shifted significantly over the 3-day hackathon:
+- **Phase 1 (Day 1 - Launch):** Strong positive kickoff (+0.8 sentiment) driven by smooth registration, which immediately dipped to a negative slope due to a **1-hour food delay**.
+- **Phase 2 (Day 2 - Hacking):** A critical **WiFi outage in Hall B** at 1:10 AM dragged ratings to 1.0. This was a *chronic bottleneck* repeating from minor drops on Day 1. Recovery occurred on Day 2 evening, creating a sharp upward sentiment rebound (+0.8).
+- **Phase 3 (Day 3 - Submission):** Final submissions and judging stabilized sentiment in the highly positive tier, culminating in a **3.6 / 5.0 cumulative average rating**.
+
+#### **2. Persistent Bottlenecks**
+- **WiFi Instability:** Logged 3 distinct times. It represents the highest severity issue.
+- **Catering Coordination:** While resolved on Days 2 & 3, the initial delay caused major friction.
+
+#### **3. Key Recommendations for Future HackBaroda Events**
+1. **Network Redundancy:** Dedicate router segments per hall and create a secondary backup network for judges/sponsors.
+2. **Food Vendor SLAs:** Enforce strict penalties for late caterers and coordinate volunteer delivery buffers.`
+    };
+
+    // --- MOCK AI LOGIC ---
+    function analyzeSentimentMock(text) {
+      const positiveKeywords = ["great", "excellent", "awesome", "perfect", "good", "friendly", "helpful", "amazing", "smooth", "loved", "well done", "organized", "fantastic", "raise", "restored", "solved", "resolved"];
+      const negativeKeywords = ["bad", "poor", "slow", "delay", "disconnect", "worst", "terrible", "crash", "bug", "error", "unhelpful", "cold", "hot", "wifi", "internet", "food is bad", "no power", "lag", "outage", "freezing", "starving"];
+      
+      const lower = text.toLowerCase();
+      let posCount = 0;
+      let negCount = 0;
+      
+      positiveKeywords.forEach(word => { if (lower.includes(word)) posCount++; });
+      negativeKeywords.forEach(word => { if (lower.includes(word)) negCount++; });
+
+      if (posCount > negCount) return "Positive";
+      if (negCount > posCount) return "Negative";
+      return "Neutral";
+    }
+
+    function generateThemesMock(text) {
+      const keywords = {
+        "WiFi Connection": ["wifi", "internet", "network", "speed", "disconnect", "outage", "github", "connection"],
+        "Catering/Food": ["food", "lunch", "dinner", "breakfast", "starving", "eat", "catering", "delay"],
+        "Mentorship": ["mentor", "mentors", "guide", "feedback", "google", "advice"],
+        "Venue AC/Facilities": ["ac", "cold", "freezing", "venue", "hall", "room", "classroom"],
+        "Registration": ["registration", "volunteers", "check", "check-in", "queue"],
+        "Judging/Pitches": ["judging", "judges", "rushed", "presentation", "pitch", "pitching"]
+      };
+
+      const lower = text.toLowerCase();
+      const matched = [];
+      for (const [theme, list] of Object.entries(keywords)) {
+        if (list.some(word => lower.includes(word))) {
+          matched.push(theme);
+        }
+      }
+      return matched.length > 0 ? matched : ["Other Operations"];
+    }
+
+    // --- RECURSIVE MEMORY UPDATE ENGINE (MOCK FALLBACK) ---
+    function updateMemoryMock(feedbacks, currentMemory, newFeedback) {
+      const newFeedbacks = [...feedbacks, newFeedback];
+      const updatedMemory = JSON.parse(JSON.stringify(currentMemory)); // deep clone
+      
+      // Update overall stats
+      const total = newFeedbacks.length;
+      const ratingsSum = newFeedbacks.reduce((sum, f) => sum + f.rating, 0);
+      const avgRating = parseFloat((ratingsSum / total).toFixed(2));
+      
+      // Categorize sentiment counts
+      let pos = 0, neu = 0, neg = 0;
+      newFeedbacks.forEach(f => {
+        if (f.sentiment === "Positive") pos++;
+        else if (f.sentiment === "Neutral") neu++;
+        else if (f.sentiment === "Negative") neg++;
+      });
+      const sentimentBreakdown = {
+        Positive: Math.round((pos / total) * 100),
+        Neutral: Math.round((neu / total) * 100),
+        Negative: Math.round((neg / total) * 100)
+      };
+
+      // Add to Semantic Timeline if rating is extreme or includes key phrases
+      const dateStr = new Date(newFeedback.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const timeStr = new Date(newFeedback.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      const timelineDate = `${dateStr}, ${timeStr}`;
+      
+      let impact = 0.5;
+      if (newFeedback.sentiment === "Negative") impact = -0.6;
+      else if (newFeedback.sentiment === "Neutral") impact = 0.1;
+      else if (newFeedback.rating === 5) impact = 0.9;
+      
+      // Clean description creation
+      let eventName = "Participant Feedback Logged";
+      let desc = `Feedback submitted by ${newFeedback.name || "Anonymous"} in category "${newFeedback.category}".`;
+      if (newFeedback.text.toLowerCase().includes("wifi") || newFeedback.text.toLowerCase().includes("internet")) {
+        eventName = "WiFi Network Logged";
+        desc = `Network activity comments: "${newFeedback.text.substring(0, 50)}..."`;
+      } else if (newFeedback.text.toLowerCase().includes("food") || newFeedback.text.toLowerCase().includes("lunch")) {
+        eventName = "Food/Catering Ingestion";
+        desc = `Catering experience comments: "${newFeedback.text.substring(0, 50)}..."`;
+      }
+
+      updatedMemory.semanticTimeline.push({
+        date: timelineDate,
+        event: eventName,
+        rating: newFeedback.rating,
+        sentimentImpact: impact,
+        description: desc
+      });
+
+      // Update Chronic Issues
+      const textLower = newFeedback.text.toLowerCase();
+      
+      if (textLower.includes("wifi") || textLower.includes("internet")) {
+        const idx = updatedMemory.chronicIssues.findIndex(i => i.issueId === "wifi_instability");
+        if (idx !== -1) {
+          updatedMemory.chronicIssues[idx].occurrences += 1;
+          updatedMemory.chronicIssues[idx].lastSeen = new Date().toISOString().split('T')[0];
+          updatedMemory.chronicIssues[idx].status = "Monitoring";
+        }
+      }
+      if (textLower.includes("food") || textLower.includes("lunch") || textLower.includes("catering")) {
+        const idx = updatedMemory.chronicIssues.findIndex(i => i.issueId === "food_catering_delay");
+        if (idx !== -1) {
+          updatedMemory.chronicIssues[idx].occurrences += 1;
+          updatedMemory.chronicIssues[idx].lastSeen = new Date().toISOString().split('T')[0];
+          updatedMemory.chronicIssues[idx].status = "Monitoring";
+        }
+      }
+      if (textLower.includes("ac") || textLower.includes("cold") || textLower.includes("temperature")) {
+        const idx = updatedMemory.chronicIssues.findIndex(i => i.issueId === "lab_ac_temperature");
+        if (idx !== -1) {
+          updatedMemory.chronicIssues[idx].occurrences += 1;
+          updatedMemory.chronicIssues[idx].lastSeen = new Date().toISOString().split('T')[0];
+          updatedMemory.chronicIssues[idx].status = "Monitoring";
+        }
+      }
+
+      // Recalculate historical snapshots (grouped by Day/Date)
+      // For simplicity, update the last snapshot or add a new one depending on date
+      // We will group feedbacks by date
+      const groups = {};
+      newFeedbacks.forEach(f => {
+        const d = new Date(f.timestamp).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+        if (!groups[d]) groups[d] = [];
+        groups[d].push(f);
+      });
+
+      updatedMemory.historicalSnapshots = Object.entries(groups).map(([dateLabel, fbs]) => {
+        const fbTotal = fbs.length;
+        const fbRatingSum = fbs.reduce((s, f) => s + f.rating, 0);
+        let fbPos = 0, fbNeu = 0, fbNeg = 0;
+        fbs.forEach(f => {
+          if (f.sentiment === "Positive") fbPos++;
+          else if (f.sentiment === "Neutral") fbNeu++;
+          else if (f.sentiment === "Negative") fbNeg++;
+        });
+        
+        // Extract common tags
+        const themesMap = {};
+        fbs.forEach(f => {
+          generateThemesMock(f.text).forEach(t => {
+            themesMap[t] = (themesMap[t] || 0) + 1;
+          });
+        });
+        const coreThemes = Object.entries(themesMap)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 4)
+          .map(([t]) => t);
+
+        return {
+          timeframe: `Day (${dateLabel})`,
+          avgRating: parseFloat((fbRatingSum / fbTotal).toFixed(2)),
+          totalSubmissions: fbTotal,
+          sentiment: {
+            Positive: Math.round((fbPos / fbTotal) * 100),
+            Neutral: Math.round((fbNeu / fbTotal) * 100),
+            Negative: Math.round((fbNeg / fbTotal) * 100)
+          },
+          coreThemes
+        };
+      });
+
+      // Update AI overall markdown summary with dynamic statistics
+      const topChronic = updatedMemory.chronicIssues.sort((a, b) => b.occurrences - a.occurrences)[0];
+      updatedMemory.overallInsightsSummary = `### **HackBaroda Executive Memory Summary (Updated)**
+*Synthesized using AI Memory Logs (Real-time updates)*
+
+#### **1. Rolling Sentiment & Velocity**
+- **Total Feedback Corpus:** ${total} submissions.
+- **Average Rating:** ${avgRating} / 5.0.
+- **Current Sentiment Breakdown:** Positive ${sentimentBreakdown.Positive}%, Neutral ${sentimentBreakdown.Neutral}%, Negative ${sentimentBreakdown.Negative}%.
+- **Recent Velocity Analysis:** Feedback is currently stable at a ${avgRating >= 4.0 ? 'Highly Positive' : avgRating >= 3.0 ? 'Moderate' : 'Negative'} rolling slope. Sentiment shifted slightly with the latest entry from *${newFeedback.name || "Anonymous"}* indicating a rating of *${newFeedback.rating} stars* in the *${newFeedback.category}* category.
+
+#### **2. Chronic Bottlenecks Watchlist**
+- **Top Chronic Concern:** **${topChronic.title}** (Logged ${topChronic.occurrences} times).
+- **Recent Issues Ingestion:** The memory base successfully linked the new entry to operational nodes.
+
+#### **3. Recommendations**
+1. **Targeted Action:** Address the recurring issue of **${topChronic.title}** which continues to bottleneck developer flow.
+2. **Monitoring status:** The AI has moved relevant tags to "Monitoring" status in the registry.`;
+
+      updatedMemory.lastUpdated = new Date().toISOString();
+      return updatedMemory;
+    }
+
+    // --- GEMINI API HELPERS ---
+    async function analyzeFeedbackWithGemini(apiKey, text, category, rating) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      const prompt = `
+You are the Sentiment and Theme Ingestion Agent for FeedSynth (HackBaroda feedback engine).
+Analyze the following feedback submission:
+Category: ${category}
+Rating: ${rating} out of 5 stars
+Feedback Text: "${text}"
+
+Output ONLY a JSON block matching this structure:
+{
+  "sentiment": "Positive" | "Neutral" | "Negative",
+  "themes": ["Theme1", "Theme2"]
+}
+Do not include any Markdown wrap, code backticks, or extra commentary. Just the raw JSON.
+`;
+
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      if (!response.ok) throw new Error("Gemini API request failed.");
+      const data = await response.json();
+      let responseText = data.candidates[0].content.parts[0].text.trim();
+      
+      // strip markdown codeblock if present
+      if (responseText.startsWith("```")) {
+        responseText = responseText.replace(/^```json\s*/, "").replace(/```$/, "").trim();
+      }
+      return JSON.parse(responseText);
+    }
+
+    async function updateMemoryWithGemini(apiKey, feedbacks, currentMemory, newFeedback) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      const prompt = `
+You are the Core Memory Ingestion Engine of FeedSynth, an AI system for HackBaroda feedback tracking.
+Your job is to read the previous AI memory state and a newly incoming feedback entry, then output an UPDATED memory state JSON.
+
+--- PREVIOUS MEMORY STATE ---
+${JSON.stringify(currentMemory, null, 2)}
+
+--- NEW FEEDBACK ITEM ---
+${JSON.stringify(newFeedback, null, 2)}
+
+--- ALL CURRENT FEEDBACKS (FOR CONTEXT) ---
+${JSON.stringify(feedbacks, null, 2)}
+
+--- INSTRUCTIONS ---
+1. Update the overall stats based on the new feedback (recompute average rating, sentiment splits).
+2. Look at the new feedback content:
+   - Check if it aligns with existing "chronicIssues" (e.g., wifi, food, temperature). If yes, increment the occurrence count, update "lastSeen" date, set status to "Monitoring", and update "aiNotes".
+   - If it is a new repeated problem (not yet listed), create a new issue node in "chronicIssues" with a unique "issueId".
+3. Add a new node to "semanticTimeline" representing this event. Create a suitable, professional title for "event", set a "sentimentImpact" (float from -1.0 to 1.0 depending on how negative/positive the feedback is), and write a concise "description" of the incident.
+4. Update the "historicalSnapshots" to aggregate metrics by days.
+5. Re-synthesize the "overallInsightsSummary" markdown. Reflect on trends over time, chronic issues, and concrete recommendations. Compare historical trends and explain sentiment velocity changes.
+6. Output ONLY the updated JSON matching the exact schema. Do not write code blocks, just raw JSON.
+`;
+
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      if (!response.ok) throw new Error("Gemini Memory Sync failed.");
+      const data = await response.json();
+      let responseText = data.candidates[0].content.parts[0].text.trim();
+      
+      if (responseText.startsWith("```")) {
+        responseText = responseText.replace(/^```json\s*/, "").replace(/```$/, "").trim();
+      }
+      return JSON.parse(responseText);
+    }
+
+    async function askMemoryWithGemini(apiKey, currentMemory, chatHistory, question) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      
+      const historyPrompt = chatHistory.map(m => `${m.sender === "user" ? "User" : "AI"}: ${m.text}`).join("\n");
+      
+      const prompt = `
+You are the conversational AI Agent of FeedSynth, the HackBaroda Feedback Memory Engine.
+Your purpose is to answer user queries using the stored AI Memory State. You have absolute recollection of past feedback, chronic issues, timelines, and ratings.
+
+--- CURRENT AI MEMORY STATE ---
+${JSON.stringify(currentMemory, null, 2)}
+
+--- CONVERSATION HISTORY ---
+${historyPrompt}
+
+--- USER QUESTION ---
+${question}
+
+--- INSTRUCTIONS ---
+Answer the user's question accurately using details from the memory state (like specific dates, percentage changes, average ratings, or specific recurring chronic issues).
+Be professional, analytical, yet encouraging. Highlight trends over time. Keep the response clean and formatted with Markdown. Do not hallucinate data not represented in the memory. Keep it brief (1-3 short paragraphs).
+`;
+
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      if (!response.ok) throw new Error("Gemini Chat failed.");
+      const data = await response.json();
+      return data.candidates[0].content.parts[0].text.trim();
+    }
+
+    // --- MAIN APP COMPONENT ---
+    function App() {
+      const [feedbacks, setFeedbacks] = useState([]);
+      const [memory, setMemory] = useState(INITIAL_MEMORY);
+      const [activeTab, setActiveTab] = useState("dashboard");
+      const [apiKey, setApiKey] = useState("");
+      
+      // Navigation states
+      const [showSettings, setShowSettings] = useState(false);
+      const [inputKey, setInputKey] = useState("");
+      
+      // Ingest states
+      const [isSubmitting, setIsSubmitting] = useState(false);
+      const [submitStatus, setSubmitStatus] = useState("");
+      
+      // Synthesis loading
+      const [isGenerating, setIsGenerating] = useState(false);
+      
+      // Form fields
+      const [formName, setFormName] = useState("");
+      const [formCategory, setFormCategory] = useState("Event");
+      const [formRating, setFormRating] = useState(5);
+      const [formText, setFormText] = useState("");
+      
+      // Explorer filter states
+      const [filterCategory, setFilterCategory] = useState("All");
+      const [filterRating, setFilterRating] = useState("All");
+      const [filterSentiment, setFilterSentiment] = useState("All");
+      const [searchQuery, setSearchQuery] = useState("");
+      
+      // Chat state
+      const [chatHistory, setChatHistory] = useState([
+        { sender: "ai", text: "Hello! I am the FeedSynth Memory Engine. I have analyzed all past feedbacks. You can ask me to compare trends, review recurring bottlenecks, or check sentiment velocity. What would you like to know?" }
+      ]);
+      const [chatInput, setChatInput] = useState("");
+      const [isChatLoading, setIsChatLoading] = useState(false);
+      const chatEndRef = useRef(null);
+
+      // --- INITIAL LOAD & SYNCHRONIZATION ---
+      useEffect(() => {
+        // Load data from LocalStorage
+        const storedFeedbacks = localStorage.getItem("feedSynth_feedbacks");
+        const storedMemory = localStorage.getItem("feedSynth_memory");
+        const storedKey = localStorage.getItem("feedSynth_api_key");
+
+        if (storedKey) {
+          setApiKey(storedKey);
+          setInputKey(storedKey);
+        }
+
+        if (storedFeedbacks && storedMemory) {
+          setFeedbacks(JSON.parse(storedFeedbacks));
+          setMemory(JSON.parse(storedMemory));
+        } else {
+          // Initialize with presets
+          localStorage.setItem("feedSynth_feedbacks", JSON.stringify(PRESET_FEEDBACKS));
+          localStorage.setItem("feedSynth_memory", JSON.stringify(INITIAL_MEMORY));
+          setFeedbacks(PRESET_FEEDBACKS);
+          setMemory(INITIAL_MEMORY);
+        }
+      }, []);
+
+      // Scroll chat window to bottom
+      useEffect(() => {
+        if (chatEndRef.current) {
+          chatEndRef.current.scrollIntoView({ behavior: "smooth" });
+        }
+      }, [chatHistory, isChatLoading]);
+
+      // Save API Key helper
+      const handleSaveKey = () => {
+        localStorage.setItem("feedSynth_api_key", inputKey);
+        setApiKey(inputKey);
+        setShowSettings(false);
+      };
+
+      // Reset application database helper
+      const handleResetDatabase = () => {
+        if (window.confirm("Are you sure you want to restore original hackathon preset datasets?")) {
+          localStorage.setItem("feedSynth_feedbacks", JSON.stringify(PRESET_FEEDBACKS));
+          localStorage.setItem("feedSynth_memory", JSON.stringify(INITIAL_MEMORY));
+          setFeedbacks(PRESET_FEEDBACKS);
+          setMemory(INITIAL_MEMORY);
+          setChatHistory([
+            { sender: "ai", text: "Database restored to default presets! AI Memory has re-indexed the 3-day HackBaroda timeline." }
+          ]);
+          setShowSettings(false);
+        }
+      };
+
+      // Clear all feedbacks helper (clean slate)
+      const handleClearAll = () => {
+        if (window.confirm("Delete ALL feedbacks and reset memory to blank?")) {
+          const blankMemory = {
+            lastUpdated: new Date().toISOString(),
+            historicalSnapshots: [],
+            chronicIssues: [
+              { issueId: "wifi_instability", title: "WiFi Disconnection & Outages", occurrences: 0, firstSeen: "-", lastSeen: "-", severity: "High", aiNotes: "No mentions yet.", status: "Resolved" },
+              { issueId: "food_catering_delay", title: "Catering Coordination Delays", occurrences: 0, firstSeen: "-", lastSeen: "-", severity: "Medium", aiNotes: "No mentions yet.", status: "Resolved" },
+              { issueId: "lab_ac_temperature", title: "Lab Temperature Too Cold", occurrences: 0, firstSeen: "-", lastSeen: "-", severity: "Low", aiNotes: "No mentions yet.", status: "Resolved" }
+            ],
+            semanticTimeline: [],
+            overallInsightsSummary: "### **HackBaroda Executive Memory Summary**\n*No feedbacks ingested yet. Submit feedback to begin building memory.*"
+          };
+          localStorage.setItem("feedSynth_feedbacks", JSON.stringify([]));
+          localStorage.setItem("feedSynth_memory", JSON.stringify(blankMemory));
+          setFeedbacks([]);
+          setMemory(blankMemory);
+          setChatHistory([
+            { sender: "ai", text: "Database cleared! Ready to ingest new feedbacks and begin recursive memory training." }
+          ]);
+          setShowSettings(false);
+        }
+      };
+
+      // --- FEEDBACK SUBMISSION & INGESTION LOOP ---
+      const handleFeedbackSubmit = async (e) => {
+        e.preventDefault();
+        if (!formText.trim()) return;
+
+        setIsSubmitting(true);
+        setSubmitStatus("AI is analyzing sentiment and mapping themes...");
+
+        try {
+          let sentiment = "Neutral";
+          let themes = [];
+
+          if (apiKey) {
+            // Live Gemini API analysis
+            try {
+              const result = await analyzeFeedbackWithGemini(apiKey, formText, formCategory, formRating);
+              sentiment = result.sentiment || "Neutral";
+              themes = result.themes || [];
+            } catch (err) {
+              console.warn("Gemini sentiment request failed, falling back to mock classifier.", err);
+              sentiment = analyzeSentimentMock(formText);
+              themes = generateThemesMock(formText);
+            }
+          } else {
+            // Mock AI classifier
+            sentiment = analyzeSentimentMock(formText);
+            themes = generateThemesMock(formText);
+          }
+
+          const newFeedback = {
+            id: "fb-" + Date.now(),
+            name: formName.trim() || "Anonymous",
+            category: formCategory,
+            rating: parseInt(formRating),
+            text: formText,
+            sentiment,
+            timestamp: new Date().toISOString()
+          };
+
+          setSubmitStatus("Updating AI Memory State dynamically...");
+
+          let updatedMemory;
+          if (apiKey) {
+            // Recursive Memory update via live Gemini
+            try {
+              updatedMemory = await updateMemoryWithGemini(apiKey, feedbacks, memory, newFeedback);
+            } catch (err) {
+              console.warn("Gemini Memory Sync failed, falling back to local simulator.", err);
+              updatedMemory = updateMemoryMock(feedbacks, memory, newFeedback);
+            }
+          } else {
+            // Local Memory simulator
+            updatedMemory = updateMemoryMock(feedbacks, memory, newFeedback);
+          }
+
+          // Update State and Storage
+          const updatedFeedbacks = [...feedbacks, newFeedback];
+          setFeedbacks(updatedFeedbacks);
+          setMemory(updatedMemory);
+          
+          localStorage.setItem("feedSynth_feedbacks", JSON.stringify(updatedFeedbacks));
+          localStorage.setItem("feedSynth_memory", JSON.stringify(updatedMemory));
+
+          // Clean form fields
+          setFormName("");
+          setFormText("");
+          setFormRating(5);
+          setFormCategory("Event");
+
+          setSubmitStatus("Successfully logged in memory!");
+          setTimeout(() => {
+            setIsSubmitting(false);
+            setSubmitStatus("");
+            setActiveTab("dashboard");
+          }, 1000);
+
+        } catch (err) {
+          console.error(err);
+          setSubmitStatus("Ingestion Error! Please try again.");
+          setTimeout(() => setIsSubmitting(false), 2000);
+        }
+      };
+
+      // --- COMPENSATE ONE-CLICK AI MEMORY REGEN ---
+      const handleRegenerateSummary = async () => {
+        if (feedbacks.length === 0) {
+          alert("No feedback in database. Submit feedback first.");
+          return;
+        }
+
+        if (!apiKey) {
+          alert("Google Gemini API Key is required to run live summarization. Please configure your key in the Settings page.");
+          setActiveTab("settings");
+          return;
+        }
+
+        setIsGenerating(true);
+
+        try {
+          // Run full Gemini prompt synthesis with a detailed insights-oriented prompt
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+          const prompt = `
+You are the Chief Feedback Synthesizer & Memory Core Analyzer for HackBaroda.
+We have collected a corpus of ${feedbacks.length} feedbacks from stakeholders.
+Current rolling average rating is ${avgRating}/5.0 stars.
+Sentiment breakdown: Positive ${positivePercent}%, Neutral ${neutralPercent}%, Negative ${negativePercent}%.
+Previous memory state: ${JSON.stringify(memory, null, 2)}
+Full list of raw feedbacks to analyze: ${JSON.stringify(feedbacks, null, 2)}
+
+Provide an extremely detailed, high-quality, and structured Markdown synthesis report on community feedback. 
+Your report must contain the following sections:
+1. ### **Executive Summary & Community Morale**
+   - Provide a high-level summary of overall community sentiment and satisfaction.
+   - Explain how current morale compares to target goals (e.g. keeping ratings above 4.0).
+2. ### **Historical Trend & Sentiment Velocity**
+   - Provide a detailed comparison of historical trends across different phases of the event (Day 1, Day 2, Day 3).
+   - Explain the "Sentiment Velocity" (how fast and in what direction community sentiment is changing over time) and what specific events triggered these changes.
+3. ### **Primary Bottlenecks & Chronic Pain Points**
+   - Analyze the recurring complaints (Chronic Issues) from the feedbacks.
+   - Discuss their severity index, how frequently they are repeating, and which participant groups are most affected.
+4. ### **Operational Strengths & Highlights**
+   - Detail what went exceptionally well (e.g. mentorship quality, registration efficiency).
+   - Quote or reference key feedback themes that reflect these strengths.
+5. ### **Actionable Recommendations for HackBaroda Organizers**
+   - Give 4 highly specific, actionable suggestions to improve future events.
+   - Categorize each recommendation with a priority tag: **[HIGH PRIORITY]**, **[MEDIUM PRIORITY]**, or **[LOW PRIORITY]** and specify the implementation difficulty.
+
+Ensure the markdown is clean, easy to read, professional, and visually structured. Output ONLY the markdown text.
+`;
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          if (!response.ok) throw new Error("Gemini Sync Failed");
+          const data = await response.json();
+          const mdText = data.candidates[0].content.parts[0].text;
+          
+          const updatedMemory = { ...memory, overallInsightsSummary: mdText, lastUpdated: new Date().toISOString() };
+          setMemory(updatedMemory);
+          localStorage.setItem("feedSynth_memory", JSON.stringify(updatedMemory));
+        } catch (err) {
+          console.error(err);
+          alert("Failed to synthesize report. Check your network or API Key in Settings.");
+        } finally {
+          setIsGenerating(false);
+        }
+      };
+
+      // --- CHAT WITH MEMORY LOOP ---
+      const handleSendChatMessage = async (e) => {
+        e.preventDefault();
+        if (!chatInput.trim()) return;
+
+        const question = chatInput.trim();
+        const updatedHistory = [...chatHistory, { sender: "user", text: question }];
+        setChatHistory(updatedHistory);
+        setChatInput("");
+        setIsChatLoading(true);
+
+        try {
+          if (apiKey) {
+            // Live Gemini API memory chat
+            try {
+              const answer = await askMemoryWithGemini(apiKey, memory, updatedHistory, question);
+              setChatHistory(prev => [...prev, { sender: "ai", text: answer }]);
+            } catch (err) {
+              console.warn("Gemini Chat failed, running mock responder.", err);
+              const answer = askMemoryMock(question);
+              setChatHistory(prev => [...prev, { sender: "ai", text: answer }]);
+            }
+          } else {
+            // Local Mock Chatbot
+            await new Promise(resolve => setTimeout(resolve, 800));
+            const answer = askMemoryMock(question);
+            setChatHistory(prev => [...prev, { sender: "ai", text: answer }]);
+          }
+        } catch (err) {
+          console.error(err);
+          setChatHistory(prev => [...prev, { sender: "ai", text: "I experienced a glitch accessing my memory cores. Please try again." }]);
+        } finally {
+          setIsChatLoading(false);
+        }
+      };
+
+      // Keyword based mock chat responder
+      const askMemoryMock = (q) => {
+        const lower = q.toLowerCase();
+        
+        // Calculate dynamic stats for templates
+        const total = feedbacks.length;
+        const avg = total > 0 ? (feedbacks.reduce((s, f) => s + f.rating, 0) / total).toFixed(2) : "0.0";
+        
+        let pos = 0, neg = 0;
+        feedbacks.forEach(f => {
+          if (f.sentiment === "Positive") pos++;
+          else if (f.sentiment === "Negative") neg++;
+        });
+        const pPct = total > 0 ? Math.round((pos / total) * 100) : 0;
+        const nPct = total > 0 ? Math.round((neg / total) * 100) : 0;
+
+        if (lower.includes("wifi") || lower.includes("internet") || lower.includes("network")) {
+          const wifiIssue = memory.chronicIssues.find(i => i.issueId === "wifi_instability");
+          const count = wifiIssue ? wifiIssue.occurrences : 0;
+          return `I remember that **WiFi Instability** has been the most critical bottleneck, logged **${count} times** during the event. 
+First reported on Day 1 as minor dropouts, it crashed completely in Hall B on Day 2 morning at 1:10 AM, dropping sentiment to -0.9. 
+It was resolved by the tech team on Day 2 evening (19:45 PM), which triggered a positive bounce-back in satisfaction. Currently, the status is set to *${wifiIssue ? wifiIssue.status : "Resolved" }*.`;
+        }
+        
+        if (lower.includes("food") || lower.includes("lunch") || lower.includes("dinner") || lower.includes("catering")) {
+          return `I recall that **Catering delays** caused a notable crisis on Day 1. Lunch was delayed by 1 hour (logged at 13:50 PM by Priya Patel), which caused sentiment to drop (-0.6 impact). 
+Fortunately, Day 2 meals were prompt, and breakfast was reported as good by Sneha, though she noted the AC was too cold. No further catering complaints were ingested.`;
+        }
+
+        if (lower.includes("ac") || lower.includes("temp") || lower.includes("cold") || lower.includes("heat")) {
+          return `My memory shows that classrooms in the lab zone were reported as freezing cold on Day 2 morning (08:35 AM) by Sneha Joshi. 
+We logged this under **Lab AC Temperature** and marked it as resolved after requesting adjustments from the campus administrators.`;
+        }
+
+        if (lower.includes("rating") || lower.includes("average") || lower.includes("sentiment") || lower.includes("score")) {
+          return `Here is the current state of our community metrics:
+- **Total Feedback Corpus:** ${total} submissions.
+- **Average Event Rating:** ${avg} / 5.0 stars.
+- **Sentiment Breakdown:** Positive ${pPct}%, Negative ${nPct}%.
+- **Velocity:** Sentiment is currently ${parseFloat(avg) >= 3.8 ? "Positive & Accelerating" : "Stable"}. We saw a major drop on Day 2 midnight (due to WiFi), which has since stabilized.`;
+        }
+
+        if (lower.includes("mentor") || lower.includes("mentorship")) {
+          return `Mentorship has been a significant positive highlight! Rohan Mehta reported on Day 1 evening (18:20 PM) that the Google and HackBaroda mentors were highly supportive and provided excellent architecture feedback, boosting sentiment (+0.9 impact).`;
+        }
+
+        if (lower.includes("judge") || lower.includes("judging")) {
+          return `Judging feedback was captured on Day 3 afternoon (12:05 PM) from Neha Desai. She reported that judging was fair, but felt a bit rushed towards the end. Overall, she described it as an incredible learning experience.`;
+        }
+
+        if (lower.includes("compare") || lower.includes("trend") || lower.includes("history") || lower.includes("time")) {
+          return `Looking across the event timeline, I can highlight a clear contrast:
+- **Day 1 (June 5):** Started high (4.2 average) with smooth registration, but dipped to 3.75 after lunch delays.
+- **Day 2 (June 6):** Sentiment dropped to its lowest point (3.25 average) due to the Hall B WiFi blackout at 01:10 AM, but recovered by evening.
+- **Day 3 (June 7):** Solid recovery (4.0 average) as final submissions and pitching workshops went smoothly.
+Overall, WiFi outage was the main threat, while mentorship was the strongest positive driver.`;
+        }
+
+        return `As the HackBaroda Feedback AI, I remember all operational developments between June 5 and June 7. 
+We logged **WiFi instability** as our top chronic issue (${memory.chronicIssues[0].occurrences} reports), followed by food delays and temperature.
+What specific aspect of these trends or historical ratings would you like me to analyze for you?`;
+      };
+
+      // --- CHART/STAT PREPS ---
+      const categoryCounts = feedbacks.reduce((acc, f) => {
+        acc[f.category] = (acc[f.category] || 0) + 1;
+        return acc;
+      }, {});
+      
+      const categories = ["Event", "College", "Community", "Tech", "Environment", "Other"];
+      const maxCategoryCount = Math.max(...categories.map(c => categoryCounts[c] || 0), 1);
+
+      const sentimentCounts = feedbacks.reduce((acc, f) => {
+        acc[f.sentiment] = (acc[f.sentiment] || 0) + 1;
+        return acc;
+      }, { Positive: 0, Neutral: 0, Negative: 0 });
+
+      const totalFeedbacks = feedbacks.length;
+      const avgRating = totalFeedbacks > 0 
+        ? (feedbacks.reduce((sum, f) => sum + f.rating, 0) / totalFeedbacks).toFixed(1) 
+        : "0.0";
+      
+      const positivePercent = totalFeedbacks > 0 ? Math.round((sentimentCounts.Positive / totalFeedbacks) * 100) : 0;
+      const neutralPercent = totalFeedbacks > 0 ? Math.round((sentimentCounts.Neutral / totalFeedbacks) * 100) : 0;
+      const negativePercent = totalFeedbacks > 0 ? Math.round((sentimentCounts.Negative / totalFeedbacks) * 100) : 0;
+
+      // Filtered feedbacks for Explorer
+      const filteredFeedbacks = feedbacks.filter(f => {
+        const matchesCategory = filterCategory === "All" || f.category === filterCategory;
+        const matchesRating = filterRating === "All" || f.rating === parseInt(filterRating);
+        const matchesSentiment = filterSentiment === "All" || f.sentiment === filterSentiment;
+        const matchesSearch = f.text.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                              (f.name && f.name.toLowerCase().includes(searchQuery.toLowerCase()));
+        return matchesCategory && matchesRating && matchesSentiment && matchesSearch;
+      });
+
+      return (
+        <div className="flex-1 flex flex-col min-h-screen">
+          {/* --- NAVBAR --- */}
+          <header className="sticky top-0 z-40 glass-panel border-b border-slate-800/80 px-4 lg:px-8 py-4 flex items-center justify-between">
+            <div className="flex items-center space-x-3 cursor-pointer" onClick={() => setActiveTab("dashboard")}>
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-teal-400 flex items-center justify-center shadow-neon-indigo animate-pulse-slow">
+                <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+              <div>
+                <h1 className="font-display font-extrabold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-200 to-teal-300">
+                  FeedSynth
+                </h1>
+                <p className="text-[10px] text-indigo-400 font-mono tracking-widest uppercase">Community Memory AI</p>
+              </div>
+            </div>
+
+            {/* Nav Tabs */}
+            <nav className="hidden md:flex items-center space-x-1">
+              <button 
+                onClick={() => setActiveTab("dashboard")}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === "dashboard" ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 shadow-neon-indigo" : "text-slate-400 hover:text-slate-200 hover:bg-slate-900"}`}
+              >
+                Dashboard
+              </button>
+              <button 
+                onClick={() => setActiveTab("timeline")}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === "timeline" ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 shadow-neon-indigo" : "text-slate-400 hover:text-slate-200 hover:bg-slate-900"}`}
+              >
+                Memory Timeline
+              </button>
+              <button 
+                onClick={() => setActiveTab("chronic")}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === "chronic" ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 shadow-neon-indigo" : "text-slate-400 hover:text-slate-200 hover:bg-slate-900"}`}
+              >
+                Chronic Issues
+                {memory.chronicIssues.filter(i => i.occurrences > 0 && i.status !== "Resolved").length > 0 && (
+                  <span className="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold bg-rose-500/80 text-white rounded-full">
+                    {memory.chronicIssues.filter(i => i.occurrences > 0 && i.status !== "Resolved").length}
+                  </span>
+                )}
+              </button>
+              <button 
+                onClick={() => setActiveTab("ask")}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === "ask" ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 shadow-neon-indigo" : "text-slate-400 hover:text-slate-200 hover:bg-slate-900"}`}
+              >
+                Ask Memory AI
+              </button>
+              <button 
+                onClick={() => setActiveTab("list")}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === "list" ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 shadow-neon-indigo" : "text-slate-400 hover:text-slate-200 hover:bg-slate-900"}`}
+              >
+                All Feedback
+              </button>
+              <button 
+                onClick={() => setActiveTab("settings")}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === "settings" ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 shadow-neon-indigo" : "text-slate-400 hover:text-slate-200 hover:bg-slate-900"}`}
+              >
+                Settings
+              </button>
+            </nav>
+
+            <div className="flex items-center space-x-2">
+              <button 
+                onClick={() => setActiveTab("submit")}
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white transition-all shadow-neon-indigo flex items-center space-x-1.5"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Submit Feedback</span>
+              </button>
+              
+              {/* Settings Trigger */}
+              <button 
+                onClick={() => setActiveTab("settings")}
+                className={`p-2 rounded-lg border border-slate-800 bg-slate-900/60 hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition-colors ${activeTab === 'settings' ? 'border-indigo-500/40 text-indigo-300 shadow-neon-indigo bg-indigo-500/5' : ''}`}
+                title="Settings & Key Configuration"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </button>
+            </div>
+          </header>
+
+          {/* Mobile Navigation Header */}
+          <div className="md:hidden flex items-center justify-around bg-slate-950 border-b border-slate-900 py-2.5 text-[11px] font-semibold text-slate-400">
+            <button onClick={() => setActiveTab("dashboard")} className={`flex flex-col items-center ${activeTab === 'dashboard' ? 'text-indigo-400' : ''}`}>
+              <span>Dashboard</span>
+            </button>
+            <button onClick={() => setActiveTab("timeline")} className={`flex flex-col items-center ${activeTab === 'timeline' ? 'text-indigo-400' : ''}`}>
+              <span>Timeline</span>
+            </button>
+            <button onClick={() => setActiveTab("chronic")} className={`flex flex-col items-center ${activeTab === 'chronic' ? 'text-indigo-400' : ''}`}>
+              <span>Chronic</span>
+            </button>
+            <button onClick={() => setActiveTab("ask")} className={`flex flex-col items-center ${activeTab === 'ask' ? 'text-indigo-400' : ''}`}>
+              <span>Ask AI</span>
+            </button>
+            <button onClick={() => setActiveTab("list")} className={`flex flex-col items-center ${activeTab === 'list' ? 'text-indigo-400' : ''}`}>
+              <span>All Feed</span>
+            </button>
+            <button onClick={() => setActiveTab("settings")} className={`flex flex-col items-center ${activeTab === 'settings' ? 'text-indigo-400' : ''}`}>
+              <span>Settings</span>
+            </button>
+          </div>
+
+          {/* --- LIVE DEMO MODE WARNING BANNER --- */}
+          {!apiKey && (
+            <div className="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-indigo-500/10 border-b border-orange-500/20 px-4 py-2 text-center text-xs text-orange-400 flex items-center justify-center space-x-2">
+              <span className="inline-block w-2 h-2 rounded-full bg-orange-500 animate-ping"></span>
+              <span><strong>Running in Demo Mode:</strong> local rule-based AI memory engine active. Set your <button className="underline hover:text-orange-300 font-semibold" onClick={() => setActiveTab("settings")}>Gemini API Key</button> in Settings to enable live LLM synthesis.</span>
+            </div>
+          )}
+
+          {/* --- MAIN MAIN WRAPPER --- */}
+          <main className="flex-1 p-4 lg:p-8 max-w-7xl mx-auto w-full">
+            
+            {/* ========================================================
+                TAB: DASHBOARD OVERVIEW
+                ======================================================== */}
+            {activeTab === "dashboard" && (
+              <div className="space-y-6">
+                
+                {/* Dashboard Header Banner */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-display font-bold text-3xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-100 to-indigo-300">
+                      Feedback Insights Dashboard
+                    </h2>
+                    <p className="text-slate-400 text-sm mt-1">Cross-referencing historical event memories to identify chronic bottlenecks.</p>
+                  </div>
+                  <button 
+                    onClick={apiKey ? handleRegenerateSummary : () => { setActiveTab("settings"); alert("Google Gemini API Key is required to run live summarization. Redirecting you to Settings page."); }}
+                    disabled={isGenerating || feedbacks.length === 0}
+                    className={`self-start px-5 py-2.5 rounded-lg text-sm font-semibold flex items-center space-x-2 transition-all border ${
+                      apiKey 
+                        ? "bg-slate-900 border-indigo-500/30 hover:border-indigo-400 text-indigo-300 hover:bg-indigo-650/10" 
+                        : "bg-slate-900 border-orange-500/20 hover:border-orange-500/40 text-orange-400 hover:bg-orange-500/5 shadow-neon-orange"
+                    }`}
+                  >
+                    {isGenerating ? (
+                      <>
+                        <svg className="animate-spin h-4 w-4 text-indigo-400" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                        <span>Synthesizing Memory...</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                        </svg>
+                        <span>{apiKey ? "Generate AI Summary" : "Set API Key to Summarize"}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {/* KPI Metrics Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  
+                  {/* Total Feedbacks */}
+                  <div className="glass-panel p-5 rounded-2xl relative overflow-hidden group border-l-4 border-l-indigo-500">
+                    <div className="absolute top-[-20%] right-[-10%] w-24 h-24 bg-indigo-500/10 rounded-full blur-xl pointer-events-none group-hover:bg-indigo-500/15 transition-all"></div>
+                    <div className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Total Feedbacks</div>
+                    <div className="flex items-baseline space-x-2 mt-2">
+                      <span className="font-display font-extrabold text-4xl text-white">{totalFeedbacks}</span>
+                      <span className="text-xs text-indigo-400 font-mono">records cached</span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 mt-2">Aggregated across all event periods</div>
+                  </div>
+
+                  {/* Avg Rating */}
+                  <div className="glass-panel p-5 rounded-2xl relative overflow-hidden group border-l-4 border-l-yellow-500">
+                    <div className="absolute top-[-20%] right-[-10%] w-24 h-24 bg-yellow-500/10 rounded-full blur-xl pointer-events-none group-hover:bg-yellow-500/15 transition-all"></div>
+                    <div className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Average Rating</div>
+                    <div className="flex items-center space-x-2 mt-2">
+                      <span className="font-display font-extrabold text-4xl text-white">{avgRating}</span>
+                      <div className="flex text-yellow-400">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <svg key={i} className={`w-4 h-4 ${i < Math.round(parseFloat(avgRating)) ? "fill-yellow-400" : "text-slate-600"}`} fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          </svg>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="text-[10px] text-slate-500 mt-2">Calculated out of 5.0 maximum</div>
+                  </div>
+
+                  {/* Net Sentiment */}
+                  <div className="glass-panel p-5 rounded-2xl relative overflow-hidden group border-l-4 border-l-teal-500">
+                    <div className="absolute top-[-20%] right-[-10%] w-24 h-24 bg-teal-500/10 rounded-full blur-xl pointer-events-none group-hover:bg-teal-500/15 transition-all"></div>
+                    <div className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Sentiment Ingestion</div>
+                    <div className="flex items-baseline space-x-2 mt-2">
+                      <span className="font-display font-extrabold text-4xl text-teal-400">{positivePercent}%</span>
+                      <span className="text-xs text-teal-500 font-mono font-semibold">Positive</span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 mt-2 flex items-center space-x-1">
+                      <span className="text-rose-400 font-semibold">{negativePercent}% Neg</span>
+                      <span>•</span>
+                      <span>{neutralPercent}% Neu</span>
+                    </div>
+                  </div>
+
+                  {/* Active Bottlenecks */}
+                  <div className="glass-panel p-5 rounded-2xl relative overflow-hidden group border-l-4 border-l-rose-500">
+                    <div className="absolute top-[-20%] right-[-10%] w-24 h-24 bg-rose-500/10 rounded-full blur-xl pointer-events-none group-hover:bg-rose-500/15 transition-all"></div>
+                    <div className="text-slate-400 text-xs font-semibold tracking-wider uppercase">Chronic Watchlist</div>
+                    <div className="flex items-baseline space-x-2 mt-2">
+                      <span className="font-display font-extrabold text-4xl text-rose-400">
+                        {memory.chronicIssues.filter(i => i.occurrences > 0 && i.status !== "Resolved").length}
+                      </span>
+                      <span className="text-xs text-rose-500 font-mono">active problems</span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 mt-2">Requiring operations team checks</div>
+                  </div>
+
+                </div>
+
+                {/* Main Dashboard Split Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  
+                  {/* Left Column: AI Memory Synthesis Summary */}
+                  <div className="lg:col-span-2 glass-panel p-6 rounded-2xl space-y-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                      <div className="flex items-center space-x-2">
+                        <div className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-ping"></div>
+                        <h3 className="font-display font-bold text-lg text-white">AI Memory Insight Report</h3>
+                      </div>
+                      <span className="text-[10px] text-slate-500 font-mono">
+                        Last Synthesized: {new Date(memory.lastUpdated).toLocaleTimeString()}
+                      </span>
+                    </div>
+                    
+                    {/* Render Markdown Summary */}
+                    <div className="text-slate-350 text-sm leading-relaxed space-y-4 max-h-[460px] overflow-y-auto pr-2">
+                      {!apiKey && (
+                        <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-4 mb-4 text-xs text-orange-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-neon-orange">
+                          <div className="flex items-center space-x-2">
+                            <span className="inline-block w-2.5 h-2.5 rounded-full bg-orange-500 animate-ping shrink-0"></span>
+                            <span><strong>Gemini AI Offline:</strong> Showing pre-cached summaries. Please configure your Gemini API key to run live synthesis.</span>
+                          </div>
+                          <button 
+                            onClick={() => setActiveTab("settings")}
+                            className="text-xs bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/30 text-orange-300 font-semibold px-3 py-1.5 rounded-lg transition-all shrink-0"
+                          >
+                            Set API Key
+                          </button>
+                        </div>
+                      )}
+
+                      {memory.overallInsightsSummary ? (
+                        memory.overallInsightsSummary.split('\n').map((line, index) => {
+                          const trimmed = line.trim();
+                          if (trimmed.startsWith('###')) {
+                            return <h3 key={index} className="text-lg font-bold text-indigo-300 mt-5 first:mt-0">{trimmed.replace('###', '')}</h3>;
+                          }
+                          if (trimmed.startsWith('####')) {
+                            return <h4 key={index} className="text-md font-semibold text-teal-300 mt-4">{trimmed.replace('####', '')}</h4>;
+                          }
+                          if (trimmed.startsWith('-')) {
+                            const cleanText = trimmed.substring(1).trim();
+                            // parse bold tags **
+                            const parts = cleanText.split('**');
+                            return (
+                              <li key={index} className="ml-4 list-disc text-slate-300 mt-1">
+                                {parts.map((p, i) => i % 2 === 1 ? <strong key={i} className="text-white font-semibold">{p}</strong> : p)}
+                              </li>
+                            );
+                          }
+                          if (trimmed.startsWith('1.') || trimmed.startsWith('2.') || trimmed.startsWith('3.')) {
+                            const cleanText = trimmed.substring(2).trim();
+                            const parts = cleanText.split('**');
+                            return (
+                              <li key={index} className="ml-4 list-decimal text-slate-300 mt-1">
+                                {parts.map((p, i) => i % 2 === 1 ? <strong key={i} className="text-white font-semibold">{p}</strong> : p)}
+                              </li>
+                            );
+                          }
+                          if (trimmed === '') return <div key={index} className="h-2"></div>;
+                          
+                          // general bold check
+                          const parts = line.split('**');
+                          return (
+                            <p key={index} className="text-slate-350 mt-2">
+                              {parts.map((p, i) => i % 2 === 1 ? <strong key={i} className="text-white font-semibold">{p}</strong> : p)}
+                            </p>
+                          );
+                        })
+                      ) : (
+                        <p className="text-slate-500 italic">No summary synthesized yet. Set API Key and click 'Generate AI Summary' to begin.</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right Column: Visual Charts & Analytics */}
+                  <div className="space-y-6">
+                    
+                    {/* Sentiment Share */}
+                    <div className="glass-panel p-6 rounded-2xl space-y-4">
+                      <h3 className="font-display font-bold text-md text-white border-b border-slate-800 pb-2">Sentiment Distribution</h3>
+                      
+                      {totalFeedbacks === 0 ? (
+                        <p className="text-xs text-slate-500 italic">No data to display.</p>
+                      ) : (
+                        <div className="space-y-4 pt-2">
+                          {/* Colored bar segment representing visual split */}
+                          <div className="h-6 w-full rounded-full overflow-hidden flex">
+                            <div className="bg-teal-500 h-full transition-all" style={{ width: `${positivePercent}%` }} title={`Positive: ${positivePercent}%`}></div>
+                            <div className="bg-slate-500 h-full transition-all" style={{ width: `${neutralPercent}%` }} title={`Neutral: ${neutralPercent}%`}></div>
+                            <div className="bg-rose-500 h-full transition-all" style={{ width: `${negativePercent}%` }} title={`Negative: ${negativePercent}%`}></div>
+                          </div>
+                          
+                          {/* Legend values */}
+                          <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                            <div className="bg-teal-950/40 border border-teal-500/20 p-2 rounded-lg">
+                              <div className="text-teal-400 font-bold">{positivePercent}%</div>
+                              <div className="text-[10px] text-slate-400">Positive</div>
+                            </div>
+                            <div className="bg-slate-900/40 border border-slate-700/20 p-2 rounded-lg">
+                              <div className="text-slate-300 font-bold">{neutralPercent}%</div>
+                              <div className="text-[10px] text-slate-400">Neutral</div>
+                            </div>
+                            <div className="bg-rose-950/40 border border-rose-500/20 p-2 rounded-lg">
+                              <div className="text-rose-400 font-bold">{negativePercent}%</div>
+                              <div className="text-[10px] text-slate-400">Negative</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Category Rating Chart */}
+                    <div className="glass-panel p-6 rounded-2xl space-y-4">
+                      <h3 className="font-display font-bold text-md text-white border-b border-slate-800 pb-2">Category Ingest Volumes</h3>
+                      
+                      {totalFeedbacks === 0 ? (
+                        <p className="text-xs text-slate-500 italic">No data to display.</p>
+                      ) : (
+                        <div className="space-y-3.5 pt-1">
+                          {categories.map(cat => {
+                            const count = categoryCounts[cat] || 0;
+                            const pct = Math.round((count / maxCategoryCount) * 100);
+                            return (
+                              <div key={cat} className="space-y-1">
+                                <div className="flex justify-between text-xs font-semibold">
+                                  <span className="text-slate-300">{cat}</span>
+                                  <span className="text-indigo-400 font-mono">{count} {count === 1 ? 'log' : 'logs'}</span>
+                                </div>
+                                <div className="h-2 w-full bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                                  <div className="bg-indigo-500 h-full rounded-full transition-all" style={{ width: `${pct}%` }}></div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                  </div>
+
+                </div>
+
+                {/* Chronic Summary Quick-view */}
+                <div className="glass-panel p-6 rounded-2xl">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+                    <h3 className="font-display font-bold text-md text-white">Top Critical Chronic Risks</h3>
+                    <button className="text-xs text-indigo-400 hover:text-indigo-300" onClick={() => setActiveTab("chronic")}>
+                      Manage Watchlist →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {memory.chronicIssues.slice(0, 3).map((issue) => (
+                      <div key={issue.issueId} className="bg-slate-900/40 p-4 rounded-xl border border-slate-800/80 hover:border-slate-700 transition-colors">
+                        <div className="flex justify-between items-start">
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                            issue.severity === "High" ? "bg-rose-500/20 text-rose-300 border border-rose-500/30" :
+                            issue.severity === "Medium" ? "bg-orange-500/20 text-orange-300 border border-orange-500/30" :
+                            "bg-yellow-500/20 text-yellow-300 border border-yellow-500/30"
+                          }`}>
+                            {issue.severity} Severity
+                          </span>
+                          <span className="text-xs font-mono text-slate-500">Mentions: {issue.occurrences}</span>
+                        </div>
+                        <h4 className="font-semibold text-sm text-slate-200 mt-2.5">{issue.title}</h4>
+                        <p className="text-xs text-slate-400 mt-1.5 line-clamp-2">{issue.aiNotes}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+            )}
+
+            {/* ========================================================
+                TAB: MEMORY TIMELINE
+                ======================================================== */}
+            {activeTab === "timeline" && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="font-display font-bold text-3xl text-white">Chronological Memory Timeline</h2>
+                  <p className="text-slate-400 text-sm mt-1">AI-indexed events tracking shifts in community sentiment over time.</p>
+                </div>
+
+                {memory.semanticTimeline.length === 0 ? (
+                  <div className="glass-panel p-12 rounded-2xl text-center">
+                    <p className="text-slate-500 italic">No milestones registered yet. Submit feedbacks with varying ratings to generate memory events.</p>
+                  </div>
+                ) : (
+                  <div className="relative border-l-2 border-indigo-500/30 ml-4 md:ml-32 py-4 space-y-8">
+                    {memory.semanticTimeline.map((item, index) => {
+                      const isNegative = item.sentimentImpact < 0;
+                      const isHighlyPositive = item.sentimentImpact > 0.7;
+                      return (
+                        <div key={index} className="relative pl-6 md:pl-8">
+                          
+                          {/* Desktop absolute timestamp label on the left */}
+                          <div className="hidden md:block absolute left-[-150px] w-[130px] text-right text-xs font-mono text-slate-400 top-1.5">
+                            {item.date.split(',')[0]}
+                            <span className="block text-[10px] text-slate-500 font-semibold">{item.date.split(',')[1] || ''}</span>
+                          </div>
+
+                          {/* Glow Node Circle on the line */}
+                          <div className={`absolute left-[-9px] w-4 h-4 rounded-full border-2 bg-slate-950 flex items-center justify-center top-1.5 z-20 ${
+                            isNegative ? "border-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]" : 
+                            isHighlyPositive ? "border-teal-400 shadow-[0_0_8px_rgba(45,212,191,0.6)]" : 
+                            "border-indigo-400 shadow-[0_0_8px_rgba(99,102,241,0.6)]"
+                          }`}>
+                            <div className={`w-1.5 h-1.5 rounded-full ${isNegative ? "bg-rose-500" : isHighlyPositive ? "bg-teal-400" : "bg-indigo-400"}`}></div>
+                          </div>
+
+                          {/* Event Card */}
+                          <div className="glass-panel p-5 rounded-2xl glass-panel-hover max-w-3xl">
+                            {/* Mobile timestamp view */}
+                            <div className="md:hidden text-[10px] font-mono text-slate-500 mb-2 font-semibold">{item.date}</div>
+                            
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-800/80 pb-2 mb-3">
+                              <h3 className="font-display font-semibold text-white text-md flex items-center gap-2">
+                                {item.event}
+                                <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${
+                                  isNegative ? "bg-rose-500/10 text-rose-400 border border-rose-500/20" : 
+                                  isHighlyPositive ? "bg-teal-500/10 text-teal-400 border border-teal-500/20" : 
+                                  "bg-slate-800 text-slate-400"
+                                }`}>
+                                  Impact: {item.sentimentImpact > 0 ? `+${item.sentimentImpact}` : item.sentimentImpact}
+                                </span>
+                              </h3>
+                              <div className="flex items-center space-x-1">
+                                <span className="text-xs text-slate-400">Recorded rating:</span>
+                                <span className="text-yellow-400 font-bold text-sm font-mono">{item.rating || 'N/A'} ★</span>
+                              </div>
+                            </div>
+
+                            <p className="text-sm text-slate-300 leading-relaxed">{item.description}</p>
+                          </div>
+
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                
+                {/* Historical snapshot grid comparing periods */}
+                <div className="space-y-4">
+                  <h3 className="font-display font-bold text-lg text-white">Historical Period Comparison</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {memory.historicalSnapshots.map((snap, idx) => (
+                      <div key={idx} className="glass-panel p-5 rounded-2xl relative overflow-hidden">
+                        <div className="text-indigo-400 text-xs font-mono font-bold">{snap.timeframe}</div>
+                        <div className="flex items-baseline space-x-2 mt-2 border-b border-slate-800 pb-3">
+                          <span className="font-display font-extrabold text-3xl text-white">{snap.avgRating}</span>
+                          <span className="text-xs text-slate-500">avg rating ({snap.totalSubmissions} submissions)</span>
+                        </div>
+                        
+                        <div className="space-y-3 mt-4">
+                          {/* sentiment split stats */}
+                          <div className="space-y-1">
+                            <span className="text-[10px] uppercase font-bold text-slate-400">Sentiment Velocity Splits</span>
+                            <div className="h-2 w-full bg-slate-900 rounded-full flex overflow-hidden border border-slate-800">
+                              <div className="bg-teal-500 h-full" style={{ width: `${snap.sentiment.Positive}%` }}></div>
+                              <div className="bg-slate-500 h-full" style={{ width: `${snap.sentiment.Neutral}%` }}></div>
+                              <div className="bg-rose-500 h-full" style={{ width: `${snap.sentiment.Negative}%` }}></div>
+                            </div>
+                            <div className="flex justify-between text-[10px] text-slate-500 font-mono mt-1">
+                              <span>Pos: {snap.sentiment.Positive}%</span>
+                              <span>Neg: {snap.sentiment.Negative}%</span>
+                            </div>
+                          </div>
+
+                          {/* extracted themes */}
+                          <div className="space-y-1.5 pt-1">
+                            <span className="text-[10px] uppercase font-bold text-slate-400 block">Extracted Themes</span>
+                            <div className="flex flex-wrap gap-1">
+                              {snap.coreThemes && snap.coreThemes.map((theme, i) => (
+                                <span key={i} className="text-[10px] bg-slate-900 text-slate-300 border border-slate-800 px-2 py-0.5 rounded">
+                                  {theme}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+            )}
+
+            {/* ========================================================
+                TAB: CHRONIC ISSUES WATCHLIST
+                ======================================================== */}
+            {activeTab === "chronic" && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="font-display font-bold text-3xl text-white">Chronic Issues Registry</h2>
+                  <p className="text-slate-400 text-sm mt-1">Systemic, repeating bottlenecks detected across the event duration.</p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-6">
+                  {memory.chronicIssues.map((issue) => {
+                    const progressPercentage = Math.min((issue.occurrences / 5) * 100, 100);
+                    return (
+                      <div key={issue.issueId} className="glass-panel p-6 rounded-2xl relative overflow-hidden flex flex-col md:flex-row gap-6 justify-between border-l-4 border-l-indigo-500">
+                        {/* Left Details */}
+                        <div className="space-y-3 flex-1">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              issue.severity === "High" ? "bg-rose-500/20 text-rose-300 border border-rose-500/30" :
+                              issue.severity === "Medium" ? "bg-orange-500/20 text-orange-300 border border-orange-500/30" :
+                              "bg-yellow-500/20 text-yellow-300 border border-yellow-500/30"
+                            }`}>
+                              {issue.severity} Severity
+                            </span>
+                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
+                              issue.status === "Critical" ? "bg-rose-600/30 text-rose-200" :
+                              issue.status === "Monitoring" ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/20" :
+                              "bg-teal-500/15 text-teal-300 border border-teal-500/25"
+                            }`}>
+                              Status: {issue.status}
+                            </span>
+                            <span className="text-xs text-slate-500 font-mono">
+                              First: {issue.firstSeen} | Recent: {issue.lastSeen}
+                            </span>
+                          </div>
+
+                          <h3 className="font-display font-bold text-lg text-white">{issue.title}</h3>
+                          
+                          <p className="text-sm text-slate-300 leading-relaxed bg-slate-950/40 p-4 rounded-xl border border-slate-900">
+                            <strong className="text-indigo-300 font-semibold block text-xs uppercase mb-1">AI Recommendation & Notes:</strong>
+                            {issue.aiNotes}
+                          </p>
+                        </div>
+
+                        {/* Right Gauge Metrics */}
+                        <div className="flex flex-col justify-center items-center text-center p-4 bg-slate-900/30 rounded-2xl border border-slate-900/80 md:w-52">
+                          <span className="text-[10px] font-bold uppercase text-slate-400">Risk Intensity</span>
+                          
+                          <div className="relative flex items-center justify-center mt-3">
+                            {/* Simple circular metric */}
+                            <div className="w-24 h-24 rounded-full border-4 border-slate-800 flex flex-col items-center justify-center">
+                              <span className="font-display font-extrabold text-2xl text-white">{issue.occurrences}</span>
+                              <span className="text-[9px] text-slate-500 font-semibold">Reports Ingested</span>
+                            </div>
+                          </div>
+
+                          {/* Progress bar */}
+                          <div className="w-full mt-4 space-y-1">
+                            <div className="h-1.5 w-full bg-slate-950 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full ${
+                                issue.occurrences >= 3 ? "bg-rose-500" : 
+                                issue.occurrences >= 1 ? "bg-amber-500" : 
+                                "bg-slate-700"
+                              }`} style={{ width: `${progressPercentage}%` }}></div>
+                            </div>
+                            <span className="text-[9px] text-slate-500">Threshold Alert: {issue.occurrences >= 3 ? 'CRITICAL TRIGGERED' : 'LOW'}</span>
+                          </div>
+                        </div>
+
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ========================================================
+                TAB: ASK MEMORY CHAT
+                ======================================================== */}
+            {activeTab === "ask" && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="font-display font-bold text-3xl text-white">Ask AI Memory</h2>
+                  <p className="text-slate-400 text-sm mt-1">Converse with the aggregated hackathon memory bank directly.</p>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                  
+                  {/* Left Column: Quick prompt suggestions */}
+                  <div className="space-y-4 lg:col-span-1">
+                    <h3 className="font-display font-semibold text-sm text-slate-300 uppercase tracking-wider">Suggested Queries</h3>
+                    <div className="flex flex-col gap-2.5">
+                      <button 
+                        onClick={() => { setChatInput("Compare Day 1 and Day 2 sentiment trends"); }}
+                        className="text-left text-xs bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-indigo-500/30 p-3 rounded-xl transition-all text-slate-300"
+                      >
+                        "Compare Day 1 and Day 2 sentiment trends"
+                      </button>
+                      <button 
+                        onClick={() => { setChatInput("What is our most repeating bottleneck, and how should we prevent it?"); }}
+                        className="text-left text-xs bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-indigo-500/30 p-3 rounded-xl transition-all text-slate-300"
+                      >
+                        "What is our most repeating bottleneck, and how should we prevent it?"
+                      </button>
+                      <button 
+                        onClick={() => { setChatInput("How was the mentorship and judging rated by participants?"); }}
+                        className="text-left text-xs bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-indigo-500/30 p-3 rounded-xl transition-all text-slate-300"
+                      >
+                        "How was the mentorship and judging rated by participants?"
+                      </button>
+                      <button 
+                        onClick={() => { setChatInput("Summarize food and catering issues from the timeline"); }}
+                        className="text-left text-xs bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-indigo-500/30 p-3 rounded-xl transition-all text-slate-300"
+                      >
+                        "Summarize food and catering issues from the timeline"
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Right Column: Conversational interface */}
+                  <div className="lg:col-span-3 flex flex-col h-[500px] bg-slate-900/40 border border-slate-800/80 backdrop-blur-md rounded-2xl overflow-hidden relative">
+                    
+                    {/* Chat Bubble Container */}
+                    <div className="flex-1 p-5 overflow-y-auto space-y-4 scroll-smooth">
+                      {chatHistory.map((msg, index) => (
+                        <div key={index} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                          
+                          <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                            msg.sender === 'user' 
+                              ? 'bg-indigo-600 text-white rounded-br-none shadow-neon-indigo' 
+                              : 'bg-slate-900 border border-slate-800/90 text-slate-200 rounded-bl-none'
+                          }`}>
+                            {/* If AI, support markdown highlights/paragraphs */}
+                            {msg.sender === 'ai' ? (
+                              <div className="space-y-2">
+                                {msg.text.split('\n').map((para, pIdx) => {
+                                  const trimmed = para.trim();
+                                  if (trimmed === '') return null;
+                                  
+                                  // Parse bold tags **
+                                  const parts = para.split('**');
+                                  return (
+                                    <p key={pIdx}>
+                                      {parts.map((p, i) => i % 2 === 1 ? <strong key={i} className="text-indigo-300 font-semibold">{p}</strong> : p)}
+                                    </p>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              msg.text
+                            )}
+                          </div>
+
+                        </div>
+                      ))}
+
+                      {/* Loader bubbles */}
+                      {isChatLoading && (
+                        <div className="flex justify-start">
+                          <div className="bg-slate-900 border border-slate-800/90 rounded-2xl rounded-bl-none px-4 py-3 flex items-center space-x-1.5">
+                            <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                            <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                            <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                          </div>
+                        </div>
+                      )}
+
+                      <div ref={chatEndRef} />
+                    </div>
+
+                    {/* Chat Input Bar */}
+                    <form onSubmit={handleSendChatMessage} className="p-3 border-t border-slate-800 bg-slate-950/80 flex items-center gap-2">
+                      <input 
+                        type="text" 
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        placeholder="Ask the AI memory about the hackathon (e.g. WiFi issues)..."
+                        className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 transition-colors text-slate-100 placeholder-slate-500"
+                        disabled={isChatLoading}
+                      />
+                      <button 
+                        type="submit"
+                        disabled={isChatLoading || !chatInput.trim()}
+                        className="p-2.5 rounded-xl bg-indigo-650 hover:bg-indigo-600 text-white font-semibold text-sm transition-colors shadow-neon-indigo disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
+                      </button>
+                    </form>
+
+                  </div>
+                </div>
+
+              </div>
+            )}
+
+            {/* ========================================================
+                TAB: SUBMIT FEEDBACK
+                ======================================================== */}
+            {activeTab === "submit" && (
+              <div className="max-w-2xl mx-auto space-y-6">
+                <div>
+                  <h2 className="font-display font-bold text-3xl text-white text-center">Submit Hackathon Feedback</h2>
+                  <p className="text-slate-400 text-sm text-center mt-1">Your insights directly refine the HackBaroda operational memory database.</p>
+                </div>
+
+                <div className="glass-panel p-6 rounded-2xl shadow-neon-indigo relative overflow-hidden">
+                  
+                  {isSubmitting ? (
+                    <div className="py-12 flex flex-col items-center justify-center space-y-4 text-center">
+                      <div className="w-16 h-16 rounded-full border-4 border-t-indigo-500 border-r-indigo-500/20 border-b-indigo-500/20 border-l-indigo-500/20 animate-spin flex items-center justify-center">
+                        <svg className="w-8 h-8 text-indigo-400 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                        </svg>
+                      </div>
+                      <h3 className="font-display font-semibold text-lg text-white">AI Memory Processing Loop</h3>
+                      <p className="text-sm text-slate-400 max-w-sm">{submitStatus}</p>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleFeedbackSubmit} className="space-y-5">
+                      
+                      {/* Name input */}
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-slate-350 block">Name (Optional)</label>
+                        <input 
+                          type="text" 
+                          placeholder="e.g. Priyesh Vora"
+                          value={formName}
+                          onChange={(e) => setFormName(e.target.value)}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 transition-colors text-slate-100 placeholder-slate-650"
+                        />
+                      </div>
+
+                      {/* Grid category and stars */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        
+                        {/* Category Dropdown */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-350 block">Ingestion Category</label>
+                          <select 
+                            value={formCategory}
+                            onChange={(e) => setFormCategory(e.target.value)}
+                            className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 transition-colors text-slate-100"
+                          >
+                            <option>Event</option>
+                            <option>College</option>
+                            <option>Community</option>
+                            <option>Tech</option>
+                            <option>Environment</option>
+                            <option>Other</option>
+                          </select>
+                        </div>
+
+                        {/* Rating Stars */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-semibold text-slate-350 block">Rating</label>
+                          <div className="flex items-center space-x-1.5 h-10">
+                            {Array.from({ length: 5 }).map((_, idx) => {
+                              const starVal = idx + 1;
+                              return (
+                                <button 
+                                  key={idx}
+                                  type="button"
+                                  onClick={() => setFormRating(starVal)}
+                                  className="star-glow transition-all"
+                                >
+                                  <svg className={`w-7 h-7 ${starVal <= formRating ? "text-yellow-400 fill-yellow-400" : "text-slate-650"}`} fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                  </svg>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                      </div>
+
+                      {/* Textbox Feedback */}
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-slate-350 block">Feedback Details</label>
+                        <textarea 
+                          rows="4"
+                          placeholder="Provide details about your hackathon experience. Be descriptive (e.g. WiFi problems, food delayed, amazing mentors, freezing AC)..."
+                          value={formText}
+                          onChange={(e) => setFormText(e.target.value)}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 transition-colors text-slate-100 placeholder-slate-650 resize-none"
+                          required
+                        />
+                      </div>
+
+                      {/* Submit */}
+                      <button 
+                        type="submit"
+                        className="w-full py-3 rounded-xl font-bold bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-650 hover:to-purple-700 text-white shadow-neon-indigo transition-all"
+                      >
+                        Ingest Feedback into AI Core
+                      </button>
+
+                    </form>
+                  )}
+
+                </div>
+              </div>
+            )}
+
+            {/* ========================================================
+                TAB: ALL FEEDBACK LIST (EXPLORER)
+                ======================================================== */}
+            {activeTab === "list" && (
+              <div className="space-y-6">
+                
+                {/* Explorer Header */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-display font-bold text-3xl text-white">Feedback Explorer</h2>
+                    <p className="text-slate-400 text-sm mt-1">Review the raw ingested feedback list indexed by category and sentiments.</p>
+                  </div>
+                  
+                  {/* Total Ingest Count */}
+                  <span className="self-start px-3.5 py-1.5 bg-slate-900 border border-slate-800 text-indigo-400 font-mono text-xs rounded-lg">
+                    Matching Logs: {filteredFeedbacks.length}
+                  </span>
+                </div>
+
+                {/* Filters Row */}
+                <div className="glass-panel p-4 rounded-2xl grid grid-cols-1 md:grid-cols-4 gap-3">
+                  {/* Search text */}
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Search Keywords</label>
+                    <input 
+                      type="text" 
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search comments or name..."
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  {/* Filter category */}
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Category</label>
+                    <select 
+                      value={filterCategory}
+                      onChange={(e) => setFilterCategory(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                    >
+                      <option>All</option>
+                      {categories.map(c => <option key={c}>{c}</option>)}
+                    </select>
+                  </div>
+
+                  {/* Filter rating */}
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Rating Stars</label>
+                    <select 
+                      value={filterRating}
+                      onChange={(e) => setFilterRating(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                    >
+                      <option>All</option>
+                      <option>1</option>
+                      <option>2</option>
+                      <option>3</option>
+                      <option>4</option>
+                      <option>5</option>
+                    </select>
+                  </div>
+
+                  {/* Filter Sentiment */}
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Sentiment</label>
+                    <select 
+                      value={filterSentiment}
+                      onChange={(e) => setFilterSentiment(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                    >
+                      <option>All</option>
+                      <option>Positive</option>
+                      <option>Neutral</option>
+                      <option>Negative</option>
+                    </select>
+                  </div>
+
+                </div>
+
+                {/* Feedback Cards Grid */}
+                {filteredFeedbacks.length === 0 ? (
+                  <div className="glass-panel p-12 rounded-2xl text-center">
+                    <p className="text-slate-500 italic">No feedbacks match your active filter configuration.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {filteredFeedbacks.map((item) => {
+                      const isNeg = item.sentiment === "Negative";
+                      const isPos = item.sentiment === "Positive";
+                      
+                      // check memory chronic linkage
+                      const linksWifi = item.text.toLowerCase().includes("wifi") || item.text.toLowerCase().includes("internet");
+                      const linksFood = item.text.toLowerCase().includes("food") || item.text.toLowerCase().includes("lunch") || item.text.toLowerCase().includes("catering");
+                      const linksTemp = item.text.toLowerCase().includes("ac") || item.text.toLowerCase().includes("cold");
+
+                      return (
+                        <div key={item.id} className="glass-panel p-5 rounded-2xl glass-panel-hover flex flex-col justify-between">
+                          <div className="space-y-3">
+                            <div className="flex justify-between items-start gap-2">
+                              <div>
+                                <h3 className="font-semibold text-slate-200 text-sm">{item.name}</h3>
+                                <span className="text-[10px] font-mono text-slate-500 block">
+                                  {new Date(item.timestamp).toLocaleString()}
+                                </span>
+                              </div>
+
+                              <div className="flex flex-col items-end gap-1.5">
+                                <span className="text-xs text-yellow-400 font-bold font-mono">{item.rating} ★</span>
+                                <span className={`text-[9px] font-bold px-2 py-0.5 rounded ${
+                                  isNeg ? "bg-rose-500/10 text-rose-400 border border-rose-500/20" :
+                                  isPos ? "bg-teal-500/10 text-teal-400 border border-teal-500/20" :
+                                  "bg-slate-850 text-slate-400 border border-slate-800"
+                                }`}>
+                                  {item.sentiment}
+                                </span>
+                              </div>
+                            </div>
+
+                            <p className="text-sm text-slate-300 leading-relaxed italic">
+                              "{item.text}"
+                            </p>
+                          </div>
+
+                          {/* Footer category and links */}
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3.5 mt-4">
+                            <span className="text-[10px] font-bold font-mono bg-slate-900 border border-slate-800 text-indigo-400 px-2.5 py-0.5 rounded-full">
+                              Category: {item.category}
+                            </span>
+                            
+                            <div className="flex gap-1.5">
+                              {linksWifi && (
+                                <span className="text-[9px] font-bold bg-rose-950/40 text-rose-300 border border-rose-500/10 px-2 py-0.5 rounded">
+                                  Linked: WiFi
+                                </span>
+                              )}
+                              {linksFood && (
+                                <span className="text-[9px] font-bold bg-orange-950/40 text-orange-300 border border-orange-500/10 px-2 py-0.5 rounded">
+                                  Linked: Catering
+                                </span>
+                              )}
+                              {linksTemp && (
+                                <span className="text-[9px] font-bold bg-slate-800 text-slate-400 border border-slate-700 px-2 py-0.5 rounded">
+                                  Linked: AC Lab
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+              </div>
+            )}
+
+            {/* ========================================================
+                TAB: SYSTEM SETTINGS
+                ======================================================== */}
+            {activeTab === "settings" && (
+              <div className="max-w-2xl mx-auto space-y-6">
+                <div>
+                  <h2 className="font-display font-bold text-3xl text-white">System Settings</h2>
+                  <p className="text-slate-400 text-sm mt-1">Configure your generative API credentials and manage the local feedback databases.</p>
+                </div>
+
+                <div className="glass-panel p-6 rounded-2xl shadow-neon-indigo space-y-6">
+                  
+                  {/* API Key configuration */}
+                  <div className="space-y-3">
+                    <h3 className="text-md font-semibold text-indigo-300 border-b border-slate-800/80 pb-2 flex items-center gap-2">
+                      <svg className="w-5 h-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m-2 4a2 2 0 012 2m-2-4a2 2 0 11-4 0M15 7H3m12 0a2 2 0 100-4M3 7a2 2 0 11-4 0m4 0a2 2 0 100 4m0 4H3m12 0a2 2 0 100-4M3 12a2 2 0 11-4 0m4 0a2 2 0 100 4m0 4H3m12 0a2 2 0 100-4M3 17a2 2 0 11-4 0m4 0a2 2 0 100 4" />
+                      </svg>
+                      Google Gemini API Configuration
+                    </h3>
+                    <p className="text-xs text-slate-400 leading-normal">
+                      FeedSynth communicates directly with Google's Gemini models in the browser to perform advanced sentiment scoring, theme tag mapping, and multi-day insights synthesis.
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                      <input 
+                        type="password" 
+                        placeholder={apiKey ? "••••••••••••••••••••••••••••••••" : "Enter your Gemini API key (AIzaSy...)"}
+                        value={inputKey}
+                        onChange={(e) => setInputKey(e.target.value)}
+                        className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 transition-colors text-slate-100 placeholder-slate-650"
+                      />
+                      <button 
+                        onClick={handleSaveKey}
+                        className="px-5 py-2.5 rounded-xl bg-indigo-650 hover:bg-indigo-600 text-white font-semibold text-sm transition-colors shadow-neon-indigo hover:shadow-[0_0_15px_rgba(99,102,241,0.4)]"
+                      >
+                        Save API Key
+                      </button>
+                    </div>
+                    {apiKey ? (
+                      <div className="text-[10px] text-teal-400 flex items-center gap-1.5 mt-1.5 font-semibold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
+                        Active API Key found. Real-time Gemini Ingest is online.
+                      </div>
+                    ) : (
+                      <div className="text-[10px] text-orange-400 flex items-center gap-1.5 mt-1.5 font-semibold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-ping"></span>
+                        No API Key set. Running in local rule-based Demo Mode.
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Database Actions */}
+                  <div className="space-y-3 pt-6 border-t border-slate-850">
+                    <h3 className="text-md font-semibold text-rose-400 border-b border-slate-800/80 pb-2 flex items-center gap-2">
+                      <svg className="w-5 h-5 text-rose-450" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                      Database Administration
+                    </h3>
+                    <p className="text-xs text-slate-400 leading-normal">
+                      Reset database back to the preset 3-day HackBaroda simulation data (ideal for demonstrating chronic issue tracking, timelines, and sentiment swings) or wipe everything clean.
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                      <button 
+                        onClick={handleResetDatabase}
+                        className="py-3 rounded-xl border border-indigo-500/20 text-indigo-400 font-semibold text-sm bg-indigo-500/5 hover:bg-indigo-500/10 transition-colors flex items-center justify-center gap-2"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8.89M9 11l3 3L22 4" />
+                        </svg>
+                        Reset to Preset Scenario
+                      </button>
+                      <button 
+                        onClick={handleClearAll}
+                        className="py-3 rounded-xl border border-rose-500/20 text-rose-400 font-semibold text-sm bg-rose-500/5 hover:bg-rose-500/10 transition-colors flex items-center justify-center gap-2"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        Wipe Database Clean
+                      </button>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* --- FOOTER --- */}
+          <footer className="glass-panel border-t border-slate-900 px-8 py-6 text-center text-xs text-slate-500 relative z-10 flex flex-col md:flex-row items-center justify-between gap-4 max-w-7xl mx-auto w-full">
+            <p>© 2026 HackBaroda Operations. Powered by FeedSynth AI.</p>
+            <p className="font-mono text-[10px] text-slate-600">Built using React, Tailwind CSS, LocalStorage, and Google Gemini API</p>
+          </footer>
+
+        </div>
+      );
+    }
+
+    // Mount to DOM
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>

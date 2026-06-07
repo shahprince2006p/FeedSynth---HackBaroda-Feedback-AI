@@ -1,0 +1,24 @@
+{
+  "name": "feedsynth-feedback-ai",
+  "version": "1.0.0",
+  "description": "FeedSynth - Community Feedback Synthesizer for HackBaroda",
+  "main": "index.html",
+  "scripts": {
+    "start": "serve . -p 8000",
+    "dev": "serve . -p 8000",
+    "build": "echo \"Deploying static files directly. No compilation required.\""
+  },
+  "keywords": [
+    "feedback",
+    "aggregator",
+    "gemini",
+    "ai",
+    "hackathon",
+    "hackbaroda"
+  ],
+  "author": "HackBaroda Team",
+  "license": "MIT",
+  "devDependencies": {
+    "serve": "^14.2.1"
+  }
+}
